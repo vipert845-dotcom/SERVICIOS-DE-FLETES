@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión de Camión - Ferretería</title>
+    <style>
+        :root {
+            --primary: #1e293b;
+            --accent: #d97706;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --border: #e2e8f0;
+            --success: #16a34a;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--primary);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            border: 1px solid var(--border);
+            background-color: var(--card);
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .tab-btn.active {
+            background-color: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        input, select, textarea {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+
+        button.btn-primary {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button.btn-success {
+            background-color: var(--success);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+
+        th {
+            background-color: #f1f5f9;
+            color: #475569;
+        }
+
+        .badge-delivered {
+            background-color: #dcfce7;
+            color: #15803d;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        .kpi-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .kpi-title {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        .kpi-value {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h2>🚚 Ferretería - Control de Camión</h2>
+        <button class="btn-success" onclick="cierreSemanal()">🔒 Cerrar Semana (Sábado) y Guardar Historia</button>
+    </header>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('viajes')">Gestión de Viajes</button>
+        <button class="tab-btn" onclick="switchTab('clientes')">Registro Clientes</button>
+        <button class="tab-btn" onclick="switchTab('recepcion')">Recepción de Material</button>
+        <button class="tab-btn" onclick="switchTab('historias')">Historias Semanales</button>
+    </div>
+
+    <!-- TAB 1: VIAJES -->
+    <div id="tab-viajes" class="tab-content active">
+        <div class="kpi-container">
+            <div class="kpi-card">
+                <div class="kpi-title">Total Viajes Semana</div>
+                <div class="kpi-value" id="kpi-total-viajes">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Recaudación Total</div>
+                <div class="kpi-value" id="kpi-recaudacion">$0.00</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Pago Chofer (40%)</div>
+                <div class="kpi-value" id="kpi-chofer" style="color: var(--accent);">$0.00</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Ferretería (60%)</div>
+                <div class="kpi-value" id="kpi-ferreteria">$0.00</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Registrar Nuevo Viaje</h3>
+            <form id="form-viaje" onsubmit="guardarViaje(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Chofer</label>
+                        <input type="text" id="v-chofer" required placeholder="Nombre del chofer">
+                    </div>
+                    <div class="form-group">
+                        <label>Cliente</label>
+                        <select id="v-cliente" required onchange="autocompletarDireccion()">
+                            <option value="">Seleccione un cliente...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Dirección</label>
+                        <input type="text" id="v-direccion" required placeholder="Dirección de entrega">
+                    </div>
+                    <div class="form-group">
+                        <label>Valor del Viaje ($)</label>
+                        <input type="number" step="0.01" id="v-valor" required placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label>Recibido por (Nombre del Cliente/Contacto)</label>
+                        <input type="text" id="v-recibido-por" placeholder="Nombre de quien recibe">
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Observaciones de Entrega / Recibido por Cliente</label>
+                        <textarea id="v-observacion" rows="2" placeholder="Ej: Recibido conforme por Juan Pérez, material completo sin daños, firmado con sello."></textarea>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">Registrar Entrega</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>Viajes Activos de la Semana</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>N° Viaje</th>
+                        <th>Fecha y Hora</th>
+                        <th>Chofer</th>
+                        <th>Cliente</th>
+                        <th>Dirección</th>
+                        <th>Monto Total</th>
+                        <th>Chofer (40%)</th>
+                        <th>Ferretería (60%)</th>
+                        <th>Recibido Por</th>
+                        <th>Observación</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-viajes"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 2: CLIENTES -->
+    <div id="tab-clientes" class="tab-content">
+        <div class="card">
+            <h3>Registrar Cliente y Dirección</h3>
+            <form id="form-cliente" onsubmit="guardarCliente(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Nombre / Razon Social</label>
+                        <input type="text" id="c-nombre" required placeholder="Ej: Constructora ABC">
+                    </div>
+                    <div class="form-group">
+                        <label>Teléfono</label>
+                        <input type="text" id="c-telefono" placeholder="Número de contacto">
+                    </div>
+                    <div class="form-group">
+                        <label>Dirección Predeterminada</label>
+                        <input type="text" id="c-direccion" required placeholder="Calle, Número, Sector">
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">Guardar Cliente</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>Directorio de Clientes</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Teléfono</th>
+                        <th>Dirección</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-clientes"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 3: RECEPCIÓN DE MATERIAL -->
+    <div id="tab-recepcion" class="tab-content">
+        <div class="card">
+            <h3>Informe de Recibido de Material</h3>
+            <form id="form-material" onsubmit="guardarMaterial(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Proveedor</label>
+                        <input type="text" id="m-proveedor" required placeholder="Nombre del proveedor">
+                    </div>
+                    <div class="form-group">
+                        <label>Descripción del Material</label>
+                        <input type="text" id="m-descripcion" required placeholder="Ej: Cemento 50kg, Varillas 1/2">
+                    </div>
+                    <div class="form-group">
+                        <label>Cantidad</label>
+                        <input type="text" id="m-cantidad" required placeholder="Ej: 100 sacos">
+                    </div>
+                    <div class="form-group">
+                        <label>Recibido Por (Ferretería)</label>
+                        <input type="text" id="m-recibido" required placeholder="Nombre de quien recibe">
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Observaciones de Recepción</label>
+                        <textarea id="m-observacion" rows="2" placeholder="Ej: Factura #1234, material verificado en buen estado."></textarea>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">Registrar Entrada Material</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>Historial de Materiales Recibidos</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha y Hora</th>
+                        <th>Proveedor</th>
+                        <th>Material</th>
+                        <th>Cantidad</th>
+                        <th>Recibido Por</th>
+                        <th>Observaciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-material"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 4: HISTORIAS -->
+    <div id="tab-historias" class="tab-content">
+        <div class="card">
+            <h3>Historias de Semanas Anteriores (Archivos Lunes - Sábado)</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Semana / Fecha de Cierre</th>
+                        <th>Total Viajes</th>
+                        <th>Recaudado</th>
+                        <th>Choferes (40%)</th>
+                        <th>Ferretería (60%)</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-historias"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let db = {
+        viajes: [],
+        clientes: [],
+        materiales: [],
+        historias: []
+    };
+
+    function init() {
+        const local = localStorage.getItem('ferreteria_camion_db');
+        if (local) db = JSON.parse(local);
+        render();
+    }
+
+    function saveDB() {
+        localStorage.setItem('ferreteria_camion_db', JSON.stringify(db));
+        render();
+    }
+
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        
+        event.target.classList.add('active');
+        document.getElementById(`tab-${tab}`).classList.add('active');
+    }
+
+    function guardarCliente(e) {
+        e.preventDefault();
+        const cliente = {
+            id: Date.now(),
+            nombre: document.getElementById('c-nombre').value,
+            telefono: document.getElementById('c-telefono').value,
+            direccion: document.getElementById('c-direccion').value
+        };
+        db.clientes.push(cliente);
+        document.getElementById('form-cliente').reset();
+        saveDB();
+    }
+
+    function autocompletarDireccion() {
+        const id = document.getElementById('v-cliente').value;
+        const cliente = db.clientes.find(c => c.id == id);
+        if (cliente) {
+            document.getElementById('v-direccion').value = cliente.direccion;
+        }
+    }
+
+    function guardarViaje(e) {
+        e.preventDefault();
+        const valor = parseFloat(document.getElementById('v-valor').value);
+        const clienteObj = db.clientes.find(c => c.id == document.getElementById('v-cliente').value);
+
+        const viaje = {
+            id: db.viajes.length + 1,
+            fechahora: new Date().toLocaleString(),
+            chofer: document.getElementById('v-chofer').value,
+            cliente: clienteObj ? clienteObj.nombre : 'Cliente General',
+            direccion: document.getElementById('v-direccion').value,
+            valor: valor,
+            choferMonto: valor * 0.40, // 40% para el Chofer
+            ferreteria: valor * 0.60,   // 60% para la Ferretería
+            recibidoPor: document.getElementById('v-recibido-por').value || 'Cliente',
+            observacion: document.getElementById('v-observacion').value || 'Sin observaciones',
+            estado: 'Entregado'
+        };
+
+        db.viajes.push(viaje);
+        document.getElementById('form-viaje').reset();
+        saveDB();
+    }
+
+    function guardarMaterial(e) {
+        e.preventDefault();
+        const mat = {
+            fechahora: new Date().toLocaleString(),
+            proveedor: document.getElementById('m-proveedor').value,
+            descripcion: document.getElementById('m-descripcion').value,
+            cantidad: document.getElementById('m-cantidad').value,
+            recibido: document.getElementById('m-recibido').value,
+            observacion: document.getElementById('m-observacion').value || 'Sin observaciones'
+        };
+        db.materiales.push(mat);
+        document.getElementById('form-material').reset();
+        saveDB();
+    }
+
+    function cierreSemanal() {
+        if (db.viajes.length === 0) {
+            alert("No hay viajes registrados en esta semana.");
+            return;
+        }
+
+        if (confirm("¿Desea realizar el Cierre Semanal? Todos los viajes actuales pasarán a Historias y el contador se reiniciará para el Lunes.")) {
+            const totalRecaudado = db.viajes.reduce((s, v) => s + v.valor, 0);
+            const totalChoferes = totalRecaudado * 0.40;
+            const totalFerreteria = totalRecaudado * 0.60;
+
+            const historia = {
+                fechaCierre: "Cierre: " + new Date().toLocaleString(),
+                totalViajes: db.viajes.length,
+                totalRecaudado: totalRecaudado,
+                choferes: totalChoferes,
+                ferreteria: totalFerreteria,
+                estado: "Archivado"
+            };
+
+            db.historias.push(historia);
+            db.viajes = [];
+            saveDB();
+            alert("Cierre completado con éxito. Todo fue guardado en Historias.");
+        }
+    }
+
+    function render() {
+        // Clientes Select
+        const vClienteSelect = document.getElementById('v-cliente');
+        vClienteSelect.innerHTML = '<option value="">Seleccione un cliente...</option>';
+        db.clientes.forEach(c => {
+            vClienteSelect.innerHTML += `<option value="${c.id}">${c.nombre}</option>`;
+        });
+
+        // Tabla Clientes
+        document.getElementById('tabla-clientes').innerHTML = db.clientes.map(c => `
+            <tr>
+                <td><b>${c.nombre}</b></td>
+                <td>${c.telefono}</td>
+                <td>${c.direccion}</td>
+            </tr>
+        `).join('');
+
+        // Tabla Viajes y KPIs
+        let totalVal = 0, totalChof = 0, totalFerr = 0;
+        document.getElementById('tabla-viajes').innerHTML = db.viajes.map(v => {
+            totalVal += v.valor;
+            totalChof += v.choferMonto;
+            totalFerr += v.ferreteria;
+            return `
+                <tr>
+                    <td>#${v.id}</td>
+                    <td>${v.fechahora}</td>
+                    <td>${v.chofer}</td>
+                    <td><b>${v.cliente}</b></td>
+                    <td>${v.direccion}</td>
+                    <td>$${v.valor.toFixed(2)}</td>
+                    <td style="color:var(--accent); font-weight:600;">$${v.choferMonto.toFixed(2)}</td>
+                    <td>$${v.ferreteria.toFixed(2)}</td>
+                    <td>${v.recibidoPor}</td>
+                    <td><small>${v.observacion}</small></td>
+                    <td><span class="badge-delivered">${v.estado}</span></td>
+                </tr>
+            `;
+        }).join('');
+
+        document.getElementById('kpi-total-viajes').innerText = db.viajes.length;
+        document.getElementById('kpi-recaudacion').innerText = `$${totalVal.toFixed(2)}`;
+        document.getElementById('kpi-chofer').innerText = `$${totalChof.toFixed(2)}`;
+        document.getElementById('kpi-ferreteria').innerText = `$${totalFerr.toFixed(2)}`;
+
+        // Tabla Materiales
+        document.getElementById('tabla-material').innerHTML = db.materiales.map(m => `
+            <tr>
+                <td>${m.fechahora}</td>
+                <td><b>${m.proveedor}</b></td>
+                <td>${m.descripcion}</td>
+                <td>${m.cantidad}</td>
+                <td>${m.recibido}</td>
+                <td><small>${m.observacion}</small></td>
+            </tr>
+        `).join('');
+
+        // Tabla Historias
+        document.getElementById('tabla-historias').innerHTML = db.historias.map(h => `
+            <tr>
+                <td><b>${h.fechaCierre}</b></td>
+                <td>${h.totalViajes}</td>
+                <td>$${h.totalRecaudado.toFixed(2)}</td>
+                <td style="color:var(--accent); font-weight:600;">$${h.choferes.toFixed(2)}</td>
+                <td>$${h.ferreteria.toFixed(2)}</td>
+                <td><span class="badge-delivered">${h.estado}</span></td>
+            </tr>
+        `).join('');
+    }
+
+    init();
+</script>
+
+</body>
+</html>
